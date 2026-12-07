@@ -57,7 +57,7 @@ def process_data(sample, url):
     if is_mc == 1:
         variables = variables + weight_variables + ["sum_of_weights"]
 
-    for data in tree.iterate(variables, library="ak", entry_stop=int(len(tree)*fraction)): # process up to numevents*fraction
+    for data in tree.iterate(variables, library="ak", entry_stop=tree.num_entries*fraction): # process up to numevents*fraction
         # We can use data[~boolean] to remove entries from the data set
         data = data[cut_trig(data.trigE, data.trigM)]
         data = data[cut_trig_match(data.lep_isTrigMatched)]
