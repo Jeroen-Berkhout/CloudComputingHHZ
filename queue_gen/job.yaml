@@ -1,0 +1,17 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: queue-gen
+spec:
+  template:
+    metadata:
+      name: queue-gen
+    spec:
+      containers:
+      - name: queue-gen
+        image: hzz-queue-gen
+        imagePullPolicy: IfNotPresent
+        env:
+        - name: RABBITMQ_HOST
+          value: rabbitmq
+      restartPolicy: OnFailure

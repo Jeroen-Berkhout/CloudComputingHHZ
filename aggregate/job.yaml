@@ -1,0 +1,19 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: aggregate
+spec:
+  template:
+    metadata:
+      name: aggregate
+    spec:
+      containers:
+      - name: aggregate
+        image: hzz-aggregate
+        imagePullPolicy: IfNotPresent
+        # keep the pod alive after plotting so the png can be copied out with kubectl cp
+        command: ["sh", "-c", "python aggregate.py && sleep 3600"]
+        env:
+        - name: RABBITMQ_HOST
+          value: rabbitmq
+      restartPolicy: OnFailure
