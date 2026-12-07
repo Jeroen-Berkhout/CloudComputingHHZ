@@ -24,12 +24,6 @@ kubectl logs -f job/aggregate
 kubectl cp $(kubectl get pod -l job-name=aggregate -o jsonpath='{.items[0].metadata.name}'):/HZZ_mass.png ./HZZ_mass.png
 ```
 
-## Run again
-```bash
-kubectl delete -f queue_gen/job.yaml -f aggregate/job.yaml
-kubectl apply -f queue_gen/job.yaml -f aggregate/job.yaml
-```
-
 ## Tear down
 ```bash
 kubectl delete -f worker/deployment.yaml -f aggregate/job.yaml -f queue_gen/job.yaml -f rabbitmq.yaml
