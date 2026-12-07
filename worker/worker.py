@@ -57,9 +57,30 @@ def process_data(sample, url):
     if is_mc == 1:
         variables = variables + weight_variables + ["sum_of_weights"]
 
-    for data in tree.iterate(variables, library="ak",
-                            entry_stop=int(len(tree)*fraction)): # process up to numevents*fraction
+    for data in tree.iterate(variables, library="ak", entry_stop=int(len(tree)*fraction)): # process up to numevents*fraction
         # We can use data[~boolean] to remove entries from the data set
+        data = data[cut_trig(data.trigE, data.trigM)]
+        data = data[cut_trig_match(data.lep_isTrigMatched)]
+
+        # Record transverse momenta (see bonus activity for explanation)
+        data['leading_lep_pt'] = data['lep_pt'][:,0]
+        data['sub_leading_lep_pt'] = data['lep_pt'][:,1]
+        data['third_leading_lep_pt'] = data['lep_pt'][:,2]
+        data['last_lep_pt'] = data['lep_pt'][:,3]
+
+        # Cuts on transverse momentum
+        data = data[data['leading_lep_pt'] > 20]
+        data = data[data['sub_leading_lep_pt'] > 15]
+        data = data[data['third_leading_lep_pt'] > 10]
+
+        data = data[ID_iso_cut(data.lep_isLooseID,
+                            data.lep_isMediumID,
+                            data.lep_isLooseIso,
+                            data.lep_isLooseIso,
+                            data.lep_type)]
+
+        # Lepton cuts
+
         lep_type = data['lep_type']
         data = data[~cut_lep_type(lep_type)]
         lep_charge = data['lep_charge']

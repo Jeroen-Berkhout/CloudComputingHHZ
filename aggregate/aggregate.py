@@ -19,7 +19,7 @@ MeV = 0.001
 GeV = 1.0
 
 lumi = 36.6 # fb-1 # data size of the full release
-fraction = 0.1 # reduce this is if you want the code to run quicker
+fraction = 1 # reduce this is if you want the code to run quicker
 
 output_dir = os.getenv("OUTPUT_DIR", ".")
 
@@ -51,7 +51,6 @@ bin_centres = np.arange(start=xmin+step_size/2, # The interval includes this val
 
 
 def get_expected_count(channel):
-    """Wait for queue_gen.py to say how many files it queued."""
     for method, properties, body in channel.consume('job_info'):
         channel.basic_ack(method.delivery_tag)
         channel.cancel()
