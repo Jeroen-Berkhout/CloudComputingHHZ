@@ -3,7 +3,6 @@ kind: Deployment
 metadata:
   name: worker
 spec:
-  replicas: 6
   selector:
     matchLabels:
       app: worker
@@ -16,6 +15,10 @@ spec:
       - name: jeff
         image: hzz-worker
         imagePullPolicy: IfNotPresent
+        # keep each worker within its share of the Docker Desktop VM's memory
+        resources:
+          limits:
+            memory: "768Mi"
         env:
         - name: RABBITMQ_HOST
           value: rabbitmq

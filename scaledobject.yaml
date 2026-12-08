@@ -1,0 +1,18 @@
+# Scale the workers on the number of tasks waiting in the RabbitMQ 'datafiles' queue (needs KEDA)
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: worker
+spec:
+  scaleTargetRef:
+    name: worker          # the worker Deployment
+  minReplicaCount: 1
+  maxReplicaCount: 8
+  triggers:
+  - type: rabbitmq
+    metadata:
+      # full DNS name, because KEDA connects from its own 'keda' namespace
+      host: amqp://guest:guest@rabbitmq.default.svc.cluster.local:5672/
+      queueName: datafiles
+      mode: QueueLength   # tasks waiting (not yet taken by a worker)
+      value: "1"          # aim for one waiting task per worker

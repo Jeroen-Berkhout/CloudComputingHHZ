@@ -2,6 +2,7 @@
 # Aggregate the data to form a histogram
 import os
 import json
+import time
 import pika
 import numpy as np # for numerical calculations such as histogramming
 import matplotlib
@@ -69,6 +70,7 @@ def collect_results(channel, n_expected):
 
         if url not in seen: # ignore duplicates from redelivered messages
             seen.add(url)
+            print("RUNINFO " + json.dumps({"stage": "received", "url": url, "t": time.time()}), flush=True) # times are time.time() Unix seconds
             masses.setdefault(sample, []).append(np.array(result["mass"]))
             if "weight" in result:
                 weights.setdefault(sample, []).append(np.array(result["weight"]))
@@ -209,7 +211,7 @@ def main_plot_final(data_x,data_x_errors,signal_x,signal_weights,signal_color,mc
 
 
 if __name__ == "__main__":
-    params = pika.ConnectionParameters(os.getenv('RABBITMQ_HOST', 'localhost'), heartbeat=0)
+    params = pika.ConnectionParameters(os.getenv('RABBITMQ_HOST', 'localhost'), heartbeat=0, connection_attempts=10, retry_delay=3)
     connection = pika.BlockingConnection(params)
     channel = connection.channel()
     channel.queue_declare(queue='job_info', durable=True)

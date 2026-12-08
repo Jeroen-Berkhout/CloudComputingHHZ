@@ -1,12 +1,13 @@
 #!/usr/bin/env python
 import os
 import json
+import time
 import pika
 import uproot
 import vector
 import awkward as ak
 
-params = pika.ConnectionParameters(os.getenv('RABBITMQ_HOST', 'localhost'), heartbeat=0)
+params = pika.ConnectionParameters(os.getenv('RABBITMQ_HOST', 'localhost'), heartbeat=0, connection_attempts=10, retry_delay=3) # retry while RabbitMQ is starting
 fraction = 1 # reduce this is if you want the code to run quicker
 
 # Notebook imports 
@@ -109,6 +110,7 @@ def send_result(channel, result):
 
 def callback(channel, method, properties, body):
     """call back runs the program"""
+    t_start = time.time()
     sample, url = json.loads(body) # queue_gen sends (sample_name, url)
     print(f"Processing {sample}: {url}", flush=True)
 
@@ -121,6 +123,8 @@ def callback(channel, method, properties, body):
         result["weight"] = ak.to_list(processed["totalWeight"])
 
     send_result(channel, result)
+    print("RUNINFO " + json.dumps({"stage": "processed", "url": url, "sample": sample, "n_events": len(result["mass"]),
+                                   "t_start": t_start, "t_end": time.time()}), flush=True) # times are time.time() Unix seconds
     channel.basic_ack(delivery_tag=method.delivery_tag)  # ack only after the result is sent
     print(f"Done {url}: {len(result['mass'])} events", flush=True)
 

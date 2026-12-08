@@ -4,6 +4,7 @@ import uproot # for reading .root files
 import json
 import atlasopenmagic as atom
 import os
+import time
 
 
 
@@ -17,6 +18,24 @@ def list_files():
         for url in file_urls:
             files.append((sample_name, url))
     return files
+
+
+def count_events(url):
+    """Number of events in a file's 'analysis' tree (reads only the file header).
+    'simplecache::' is removed so the count doesn't download the whole file."""
+    with uproot.open(url.removeprefix("simplecache::")) as root_file:
+        return root_file["analysis"].num_entries
+
+
+def sort_largest_first(files):
+    """Order the (sample, url) list by number of events, biggest first.
+
+    RabbitMQ hands out tasks in publish order, so the slowest files start straight
+    away and the small ones fill the gaps at the end of the run.
+    """
+    events_per_url = {url: count_events(url) for sample, url in files}
+    return sorted(files, key=lambda file: events_per_url[file[1]], reverse=True)
+
 
 if __name__ == "__main__":
     ## Declarations
@@ -39,7 +58,7 @@ if __name__ == "__main__":
 
 
     # Use the os to avoid hard coded hostnames // Swap to local if no host found. 
-    params = pika.ConnectionParameters(os.getenv('RABBITMQ_HOST', 'localhost'), heartbeat=0)
+    params = pika.ConnectionParameters(os.getenv('RABBITMQ_HOST', 'localhost'), heartbeat=0, connection_attempts=10, retry_delay=3)
     # create the connection to broker
     connection = pika.BlockingConnection(params)
     channel = connection.channel()
@@ -48,10 +67,12 @@ if __name__ == "__main__":
     channel.queue_declare(queue='datafiles', durable = True)
     channel.queue_declare(queue='job_info', durable = True)
 
-    files = list_files() 
+    files = list_files()
+    files = sort_largest_first(files)
     # send a simple message
     for file in files:
         channel.basic_publish(exchange='',routing_key='datafiles',body=json.dumps(file))
+        print("RUNINFO " + json.dumps({"stage": "sent", "url": file[1], "t": time.time()}), flush=True) # times are time.time() Unix seconds
 
     # tell the aggregator how many results to wait for
     channel.basic_publish(exchange='',routing_key='job_info',body=json.dumps({"n_files": len(files)}))
