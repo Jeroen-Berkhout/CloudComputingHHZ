@@ -3,6 +3,7 @@ kind: Deployment
 metadata:
   name: worker
 spec:
+  replicas: 8
   selector:
     matchLabels:
       app: worker
