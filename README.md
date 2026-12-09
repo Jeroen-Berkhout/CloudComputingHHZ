@@ -59,6 +59,7 @@ kubectl delete -f worker/deployment.yaml -f aggregate/job.yaml -f queue_gen/job.
 ```
 
 ### Test
+Double check the python env locations
 ```bash
-/home/jeroen/.venvs/global/bin/python -m pytest aggregate/test_totals.py -q
+/home/{youruser}/.venvs/global/bin/python -m pytest aggregate/test_totals.py -q
 ```
